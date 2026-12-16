@@ -1,6 +1,8 @@
 <?php
 
 use CRM_Deduper_ExtensionUtil as E;
+use Civi\Api4\Contact;
+use Civi\Api4\Contribution;
 use Civi\Test\HeadlessInterface;
 use Civi\Test\HookInterface;
 use Civi\Test\TransactionalInterface;
@@ -39,16 +41,17 @@ class CRM_Deduper_Merge_RedoTest extends DedupeBaseTestClass {
       'contact_type' => 'Individual',
       'first_name' => 'Wonder',
       'last_name' => 'Woman',
-      'email' => 'wonderwoman@example.org',
+      'email_primary.email' => 'wonderwoman@example.org',
     ];
-    $contactToBeMergedID = $this->ids['contact'][] = $this->callAPISuccess('Contact', 'create', $contactParams)['id'];
-    $contactToKeepID = $this->ids['contact'][] = $this->callAPISuccess('Contact', 'create', $contactParams)['id'];
-    $this->callAPISuccess('Contact', 'merge', ['to_keep_id' => $contactToKeepID, 'to_remove_id' => $contactToBeMergedID]);
-    $this->callAPISuccess('Contribution', 'create', ['contact_id' => $contactToBeMergedID, 'total_amount' => 10, 'financial_type_id' => 'Donation']);
+    $contactToBeMergedID = $this->ids['contact'][] = Contact::create(FALSE)->setValues($contactParams)->execute()->first()['id'];
+    $contactToKeepID = $this->ids['contact'][] = Contact::create(FALSE)->setValues($contactParams)->execute()->first()['id'];
+    Contact::mergeDuplicates(FALSE)->setContactId($contactToKeepID)->setDuplicateId($contactToBeMergedID)->execute();
+    Contribution::create(FALSE)->setValues(['contact_id' => $contactToBeMergedID, 'total_amount' => 10, 'financial_type_id:name' => 'Donation'])->execute();
 
+    // Merge.redo is an api v3 action provided by this extension.
     $this->callAPISuccess('Merge', 'redo', ['contact_id' => $contactToBeMergedID]);
-    $this->callAPISuccessGetSingle('Contribution', ['contact_id' => $contactToKeepID]);
-    $this->callAPISuccessGetSingle('Contact', ['is_deleted' => 1, 'id' => $contactToBeMergedID]);
+    Contribution::get(FALSE)->addWhere('contact_id', '=', $contactToKeepID)->execute()->single();
+    Contact::get(FALSE)->addWhere('id', '=', $contactToBeMergedID)->addWhere('is_deleted', '=', TRUE)->execute()->single();
   }
 
 }

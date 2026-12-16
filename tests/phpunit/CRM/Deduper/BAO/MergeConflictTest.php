@@ -1,6 +1,7 @@
 <?php
 
 use Civi\Api4\Address;
+use Civi\Api4\Contact;
 use Civi\Api4\ContactNamePair;
 use Civi\Api4\CustomGroup;
 use Civi\Api4\OptionValue;
@@ -94,22 +95,22 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
    */
   public function testResolveBooleanFields() {
     $this->createDuplicateIndividuals([['do_not_mail' => 0], ['do_not_mail' => 1]]);
-    $this->callAPISuccess('Contact', 'merge', ['to_keep_id' => $this->ids['Contact'][0], 'to_remove_id' => $this->ids['Contact'][1]]);
-    $mergedContacts = $this->callAPISuccess('Contact', 'get', ['id' => ['IN' => $this->ids['Contact']]])['values'];
+    $this->mergeContacts($this->ids['Contact'][0], $this->ids['Contact'][1]);
+    $mergedContacts = $this->getContactsIncludingDeleted($this->ids['Contact']);
 
-    $this->assertEquals(1, $mergedContacts[$this->ids['Contact'][1]]['contact_is_deleted']);
-    $this->assertEquals(0, $mergedContacts[$this->ids['Contact'][0]]['contact_is_deleted']);
-    $this->assertEquals(1, $mergedContacts[$this->ids['Contact'][0]]['do_not_mail']);
+    $this->assertTrue($mergedContacts[$this->ids['Contact'][1]]['is_deleted']);
+    $this->assertFalse($mergedContacts[$this->ids['Contact'][0]]['is_deleted']);
+    $this->assertTrue($mergedContacts[$this->ids['Contact'][0]]['do_not_mail']);
 
     // Now try merging a contact with 0 in that field into our retained contact.
     $this->createTestEntity('Contact', ['first_name' => 'bob', 'do_not_mail' => 0, 'contact_type' => 'Individual'], 2)['id'];
-    $this->callAPISuccess('Contact', 'merge', ['to_keep_id' => $this->ids['Contact'][0], 'to_remove_id' => $this->ids['Contact'][2]]);
-    $mergedContacts = $this->callAPISuccess('Contact', 'get', ['id' => ['IN' => $this->ids['Contact'], 'is_deleted' => 0]])['values'];
+    $this->mergeContacts($this->ids['Contact'][0], $this->ids['Contact'][2]);
+    $mergedContacts = $this->getContactsIncludingDeleted($this->ids['Contact']);
 
-    $this->assertEquals(1, $mergedContacts[$this->ids['Contact'][0]]['do_not_mail']);
+    $this->assertTrue($mergedContacts[$this->ids['Contact'][0]]['do_not_mail']);
 
-    $this->assertEquals(1, $mergedContacts[$this->ids['Contact'][2]]['contact_is_deleted']);
-    $this->assertEquals(0, $mergedContacts[$this->ids['Contact'][0]]['contact_is_deleted']);
+    $this->assertTrue($mergedContacts[$this->ids['Contact'][2]]['is_deleted']);
+    $this->assertFalse($mergedContacts[$this->ids['Contact'][0]]['is_deleted']);
   }
 
   /**
@@ -169,12 +170,11 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     // Conveniently our 2 contacts are 0 & 1 in the $this->ids['Contact'] array, so we can abuse the boolean var like this.
     $contactIDOnHold = $isReverse;
 
-    $email1 = $this->callAPISuccess('Email', 'get', ['contact_id' => $this->ids['Contact'][$contactIDOnHold]])['id'];
-    $this->callAPISuccess('Email', 'create', ['id' => $email1, 'on_hold' => 1]);
+    Email::update(FALSE)->addWhere('contact_id', '=', $this->ids['Contact'][$contactIDOnHold])->setValues(['on_hold' => 1])->execute();
 
-    $mergeResult = $this->callAPISuccess('Contact', 'merge', ['to_keep_id' => $this->ids['Contact'][0], 'to_remove_id' => $this->ids['Contact'][1]])['values'];
+    $mergeResult = $this->mergeContacts($this->ids['Contact'][0], $this->ids['Contact'][1]);
     $this->assertCount(1, $mergeResult['merged']);
-    $email0 = $this->callAPISuccessGetSingle('Email', ['contact_id' => ['IN' => [$this->ids['Contact'][0]]]]);
+    $email0 = Email::get(FALSE)->addWhere('contact_id', '=', $this->ids['Contact'][0])->execute()->single();
     $this->assertEquals(1, $email0['on_hold']);
   }
 
@@ -234,7 +234,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     $this->createDuplicateIndividuals([['first_name' => 'Bob  Jr'], ['first_name' => 'Bob']]);
     $toKeepContactID = $isReverse ? $this->ids['Contact'][1] : $this->ids['Contact'][0];
     $toDeleteContactID = $isReverse ? $this->ids['Contact'][0] : $this->ids['Contact'][1];
-    $mergeResult = $this->callAPISuccess('Contact', 'merge', ['to_keep_id' => $toKeepContactID, 'to_remove_id' => $toDeleteContactID, 'mode' => 'safe'])['values'];
+    $mergeResult = $this->mergeContacts($toKeepContactID, $toDeleteContactID);
     $this->assertCount(0, $mergeResult['merged']);
     $this->assertCount(1, $mergeResult['skipped']);
   }
@@ -826,7 +826,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     $this->setSetting('deduper_resolver_preferred_contact_resolution', ['earliest_created_contact']);
     $this->createDuplicateIndividuals([['source' => 'keep me'], ['source' => 'ditch me']]);
     $mergedContact = $this->doMerge($isReverse);
-    $this->assertEquals('keep me', $this->callAPISuccessGetValue('Contact', ['return' => 'contact_source', 'id' => $mergedContact['id']]));
+    $this->assertEquals('keep me', $mergedContact['source']);
   }
 
   /**
@@ -842,9 +842,9 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
   public function testResolvePreferredContactFieldChooseLatest(bool $isReverse): void {
     $this->setSetting('deduper_resolver_field_prefer_preferred_contact', ['source']);
     $this->setSetting('deduper_resolver_preferred_contact_resolution', ['most_recently_created_contact']);
-    $this->createDuplicateIndividuals([['contact_source' => 'ditch me'], ['contact_source' => 'keep me']]);
+    $this->createDuplicateIndividuals([['source' => 'ditch me'], ['source' => 'keep me']]);
     $mergedContact = $this->doMerge($isReverse);
-    $this->assertEquals('keep me', $this->callAPISuccessGetValue('Contact', ['return' => 'contact_source', 'id' => $mergedContact['id']]));
+    $this->assertEquals('keep me', $mergedContact['source']);
   }
 
   /**
@@ -862,7 +862,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     $this->setSetting('deduper_resolver_preferred_contact_resolution', ['most_recent_contributor']);
     $this->createDuplicateDonors();
     $mergedContact = $this->doMerge($isReverse);
-    $this->assertEquals('keep me', $this->callAPISuccessGetValue('Contact', ['return' => 'contact_source', 'id' => $mergedContact['id']]));
+    $this->assertEquals('keep me', $mergedContact['source']);
   }
 
   /**
@@ -882,7 +882,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     // Add a second contribution to the first donor - making it more prolific.
     $this->createTestEntity('Contribution', ['financial_type_id:name' => 'Donation', 'total_amount' => 5, 'contact_id' => $this->ids['Contact'][0], 'receive_date' => '2019-08-08']);
     $mergedContact = $this->doMerge($isReverse);
-    $this->assertEquals('keep me', $this->callAPISuccessGetValue('Contact', ['return' => 'contact_source', 'id' => $mergedContact['id']]));
+    $this->assertEquals('keep me', $mergedContact['source']);
   }
 
   /**
@@ -902,7 +902,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     $this->setSetting('deduper_resolver_preferred_contact_resolution', ['most_recent_contributor']);
     $this->createDuplicateDonors([[], ['email_primary.email' => 'notbob@example.com']]);
     $mergedContact = $this->doMerge($isReverse);
-    $emails = Email::get(FALSE)->setSelect(['email', 'is_primary', 'location_type_id:name'])->addWhere('contact_id', '=', $mergedContact['contact_id'])->addOrderBy('is_primary', 'DESC')->execute();
+    $emails = Email::get(FALSE)->setSelect(['email', 'is_primary', 'location_type_id:name'])->addWhere('contact_id', '=', $mergedContact['id'])->addOrderBy('is_primary', 'DESC')->execute();
     $this->assertCount(2, $emails);
     $this->assertEquals('bob@example.com', $emails[0]['email']);
     $this->assertEquals('notbob@example.com', $emails[1]['email']);
@@ -1163,10 +1163,10 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     ]);
 
     $contact = $this->doMerge($isReverse);
-    $this->assertEquals('Mexico', $contact['country']);
-    $this->assertEquals('6666', $contact['postal_code_suffix']);
-    $this->assertEquals('90210', $contact['postal_code']);
-    $this->assertEquals('First on the left after you cross the border', $contact['street_address']);
+    $this->assertEquals('Mexico', $contact['address_primary.country_id:label']);
+    $this->assertEquals('6666', $contact['address_primary.postal_code_suffix']);
+    $this->assertEquals('90210', $contact['address_primary.postal_code']);
+    $this->assertEquals('First on the left after you cross the border', $contact['address_primary.street_address']);
   }
 
   /**
@@ -1256,11 +1256,11 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     ]);
 
     $contact = $this->doMerge($isReverse);
-    $this->assertEquals('Mexico', $contact['country']);
-    $this->assertEquals('First on the left after you cross the border', $contact['street_address']);
-    $address = $this->callAPISuccessGetSingle('Address', ['street_address' => 'A different address']);
+    $this->assertEquals('Mexico', $contact['address_primary.country_id:label']);
+    $this->assertEquals('First on the left after you cross the border', $contact['address_primary.street_address']);
+    $address = Address::get(FALSE)->addWhere('street_address', '=', 'A different address')->execute()->single();
     $this->assertEquals($contact['id'], $address['contact_id']);
-    $this->callAPISuccessGetCount('Address', ['contact_id' => $contact['id'], 'is_primary' => 1], 1);
+    $this->assertCount(1, Address::get(FALSE)->addWhere('contact_id', '=', $contact['id'])->addWhere('is_primary', '=', TRUE)->execute());
   }
 
   /**
@@ -1409,9 +1409,57 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
   protected function doNotDoMerge(bool $isReverse): void {
     $toKeepContactID = $isReverse ? $this->ids['Contact'][1] : $this->ids['Contact'][0];
     $toDeleteContactID = $isReverse ? $this->ids['Contact'][0] : $this->ids['Contact'][1];
-    $mergeResult = $this->callAPISuccess('Contact', 'merge', ['to_keep_id' => $toKeepContactID, 'to_remove_id' => $toDeleteContactID])['values'];
+    $mergeResult = $this->mergeContacts($toKeepContactID, $toDeleteContactID);
     $this->assertCount(1, $mergeResult['skipped']);
     $this->assertCount(0, $mergeResult['merged']);
+  }
+
+  /**
+   * Merge one contact into another.
+   *
+   * @param int $toKeepContactID
+   * @param int $toDeleteContactID
+   * @param string $mode
+   *   safe or aggressive.
+   *
+   * @return array
+   *   Merge result, with 'merged' and 'skipped' keys.
+   */
+  protected function mergeContacts(int $toKeepContactID, int $toDeleteContactID, string $mode = 'safe'): array {
+    return Contact::mergeDuplicates(FALSE)
+      ->setContactId($toKeepContactID)
+      ->setDuplicateId($toDeleteContactID)
+      ->setMode($mode)
+      ->execute()->first();
+  }
+
+  /**
+   * Get a contact, with its primary address.
+   *
+   * @param int $contactID
+   *
+   * @return array
+   */
+  protected function getContact(int $contactID): array {
+    return Contact::get(FALSE)
+      ->addSelect('*', 'address_primary.street_address', 'address_primary.postal_code', 'address_primary.postal_code_suffix', 'address_primary.country_id:label')
+      ->addWhere('id', '=', $contactID)
+      ->execute()->single();
+  }
+
+  /**
+   * Get contacts, including any deleted by a merge, keyed by ID.
+   *
+   * @param array $contactIDs
+   *
+   * @return array
+   */
+  protected function getContactsIncludingDeleted(array $contactIDs): array {
+    return (array) Contact::get(FALSE)
+      ->addSelect('is_deleted', 'do_not_mail')
+      ->addWhere('id', 'IN', $contactIDs)
+      ->addWhere('is_deleted', 'IN', [TRUE, FALSE])
+      ->execute()->indexBy('id');
   }
 
   /**
@@ -1429,10 +1477,9 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
   protected function doMerge(bool $isReverse, bool $isAggressiveMode = FALSE) {
     $toKeepContactID = $isReverse ? $this->ids['Contact'][1] : $this->ids['Contact'][0];
     $toDeleteContactID = $isReverse ? $this->ids['Contact'][0] : $this->ids['Contact'][1];
-    $mergeResult = $this->callAPISuccess('Contact', 'merge', ['to_keep_id' => $toKeepContactID, 'to_remove_id' => $toDeleteContactID, 'mode' => ($isAggressiveMode ? 'aggressive' : 'safe')])['values'];
-    $mergedContact = $this->callAPISuccessGetSingle('Contact', ['id' => $toKeepContactID]);
+    $mergeResult = $this->mergeContacts($toKeepContactID, $toDeleteContactID, $isAggressiveMode ? 'aggressive' : 'safe');
     $this->assertCount(1, $mergeResult['merged']);
-    return $mergedContact;
+    return $this->getContact($toKeepContactID);
   }
 
   /**
@@ -1447,8 +1494,9 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
    * @return array|int
    */
   protected function doBatchMerge(int $toKeepContactID, array $expected = [], bool $isAggressiveMode = FALSE) {
+    // Job.process_batch_merge has no api v4 equivalent.
     $mergeResult = $this->callAPISuccess('Job', 'process_batch_merge', ['mode' => ($isAggressiveMode ? 'aggressive' : 'safe')])['values'];
-    $mergedContact = $this->callAPISuccessGetSingle('Contact', ['id' => $toKeepContactID]);
+    $mergedContact = $this->getContact($toKeepContactID);
     foreach ($expected as $key => $value) {
       $this->assertCount($value, $mergeResult[$key], $key . print_r($mergeResult, TRUE));
     }

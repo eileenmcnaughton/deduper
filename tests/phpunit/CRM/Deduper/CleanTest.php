@@ -66,7 +66,7 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanMissingPrimary($entity, $values, $secondaryValues) {
     $this->entity = $entity;
-    $this->ids['contact']['Ponyo'] = (int) $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'])['id'];
+    $this->ids['contact']['Ponyo'] = Contact::create(FALSE)->setValues(['contact_type' => 'Individual', 'first_name' => 'Ponyo'])->execute()->first()['id'];
     $values = array_merge([
       'email' => 'ponyo@example.com',
       'location_type_id' => $this->locationTypes['Home'],
@@ -94,7 +94,7 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanExtraPrimary($entity, $values, $secondaryValues) {
     $this->entity = $entity;
-    $this->ids['contact']['Ponyo'] = (int) $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'])['id'];
+    $this->ids['contact']['Ponyo'] = Contact::create(FALSE)->setValues(['contact_type' => 'Individual', 'first_name' => 'Ponyo'])->execute()->first()['id'];
     $values = array_merge([
       'email' => 'ponyo@example.com',
       'location_type_id' => $this->locationTypes['Home'],
@@ -124,7 +124,7 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanDuplicateLocationSameValues($entity, $values) {
     $this->entity = $entity;
-    $this->ids['contact']['Ponyo'] = (int) $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'])['id'];
+    $this->ids['contact']['Ponyo'] = Contact::create(FALSE)->setValues(['contact_type' => 'Individual', 'first_name' => 'Ponyo'])->execute()->first()['id'];
     $values = array_merge([
       'location_type_id' => $this->locationTypes['Home'],
       'contact_id' => $this->ids['contact']['Ponyo'],
@@ -155,7 +155,7 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanDuplicateLocationDifferentValues($entity, $values, $secondaryValues) {
     $this->entity = $entity;
-    $this->ids['contact']['Ponyo'] = $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'])['id'];
+    $this->ids['contact']['Ponyo'] = Contact::create(FALSE)->setValues(['contact_type' => 'Individual', 'first_name' => 'Ponyo'])->execute()->first()['id'];
     Civi::settings()->set('deduper_location_priority_order', [$this->locationTypes['Work'], $this->locationTypes['Other'], $this->locationTypes['Home']]);
 
     $values = array_merge([
@@ -297,7 +297,7 @@ class CleanTest extends DedupeBaseTestClass {
       ->setRecords([['name' => 'exclude', 'display_name' => 'Exclude', 'is_active' => TRUE]])
       ->setMatch(['name'])
       ->execute()->first()['id'];
-    $this->ids['contact']['Ponyo'] = $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'])['id'];
+    $this->ids['contact']['Ponyo'] = Contact::create(FALSE)->setValues(['contact_type' => 'Individual', 'first_name' => 'Ponyo'])->execute()->first()['id'];
     return $excludeTypeID;
   }
 
