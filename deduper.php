@@ -63,7 +63,7 @@ function deduper_civicrm_angularModules(&$angularModules) {
   $angularModules['angularUtils.directives.dirPagination'] = [
     'ext' => 'deduper',
     'js' => ['bower_components/angularUtils-pagination/dirPagination.js'],
-    'basePages' => [],:
+    'basePages' => [],
   ];
 }
 
