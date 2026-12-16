@@ -269,9 +269,9 @@ function deduper_civicrm_merge($type, &$refs, $mainId, $otherId, $tables) {
       // This is the closest we have to a pre-hook. It is called in batch mode
       // and since duplicate locations mess up merges this is our chance to fix any before
       // the merge starts.
-      Email::clean()->setContactIDs([$mainId, $otherId])->execute();
-      Phone::clean()->setContactIDs([$mainId, $otherId])->execute();
-      Address::clean()->setContactIDs([$mainId, $otherId])->execute();
+      Email::clean(FALSE)->setContactIDs([$mainId, $otherId])->execute();
+      Phone::clean(FALSE)->setContactIDs([$mainId, $otherId])->execute();
+      Address::clean(FALSE)->setContactIDs([$mainId, $otherId])->execute();
       return;
 
     case 'batch':

@@ -62,15 +62,16 @@ function civicrm_api3_merge_conflict_get($params) {
   while ($result->fetch()) {
     $conflictData = CRM_Core_DAO::executeQuery(
       "SELECT * FROM civicrm_prevnext_cache
-      WHERE entity_id1 = {$result->contact_1}
-      AND entity_id2 = {$result->contact_2}
-      AND cachekey LIKE 'merge%conflicts' LIMIT 1"
+      WHERE entity_id1 = %1
+      AND entity_id2 = %2
+      AND cachekey LIKE 'merge%conflicts' LIMIT 1",
+      [1 => [$result->contact_1, 'Integer'], 2 => [$result->contact_2, 'Integer']]
     );
     $conflictData->fetch();
 
     $keyParts = explode('_', $conflictData->cacheKey);
     $group = substr($keyParts[2], 0, strpos($keyParts[2], 'a'));
-    $data = unserialize($conflictData->data);
+    $data = unserialize($conflictData->data, ['allowed_classes' => FALSE]);
 
     // Nasty string wrangling follows. Bear in mind we only need to do this fairly well as we
     // are after some data to evaluate not exact handling.

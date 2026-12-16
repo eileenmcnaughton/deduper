@@ -4,8 +4,10 @@
 namespace Civi\Api4;
 
 use Civi;
+use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\Generic\AbstractAction;
 use Civi\Api4\Generic\Result;
+use CRM_Deduper_ExtensionUtil as E;
 
 /**
  * Clean duplicate locations, missing primaries.
@@ -58,6 +60,7 @@ abstract class CleanBase extends AbstractAction {
    * @param \Civi\Api4\Generic\Result $result
    */
   public function _run(Result $result) {
+    $this->checkContactsEditable();
     $this->loadEntities();
     if (empty($this->entities)) {
       return;
@@ -67,6 +70,22 @@ abstract class CleanBase extends AbstractAction {
     $this->relocateDoubleUps();
     if (!empty($this->idsToDelete)) {
       $this->processDeletes();
+    }
+  }
+
+  /**
+   * Require edit access to every contact when checking permissions.
+   *
+   * @throws \Civi\API\Exception\UnauthorizedException
+   */
+  protected function checkContactsEditable(): void {
+    if (!$this->getCheckPermissions()) {
+      return;
+    }
+    $contactIDs = array_map('intval', $this->getContactIDs());
+    $editableIDs = array_map('intval', \CRM_Contact_BAO_Contact_Permission::allowList($contactIDs, \CRM_Core_Permission::EDIT));
+    if (array_diff($contactIDs, $editableIDs)) {
+      throw new UnauthorizedException(E::ts('You do not have permission to edit all of these contacts.'));
     }
   }
 

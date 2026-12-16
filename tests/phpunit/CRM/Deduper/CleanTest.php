@@ -5,6 +5,8 @@ use Civi\Test\HeadlessInterface;
 use Civi\Test\HookInterface;
 use Civi\Test\TransactionalInterface;
 use Civi\Test\Api3TestTrait;
+use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\CleanBase;
 use Civi\Api4\Contact;
 use Civi\Api4\Email;
 use Civi\Api4\LocationType;
@@ -51,6 +53,59 @@ class CleanTest extends DedupeBaseTestClass {
   public function setUp(): void {
     parent::setUp();
     $this->locationTypes = array_flip(CRM_Deduper_BAO_MergeConflict::getLocationTypes());
+    CRM_Core_Config::singleton()->userPermissionClass = new CRM_Core_Permission_UnitTests();
+  }
+
+  public function tearDown(): void {
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
+    parent::tearDown();
+  }
+
+  /**
+   * Test that cleaning requires edit access to the contacts.
+   *
+   * @dataProvider getLocationEntities
+   *
+   * @param string $entity
+   */
+  public function testCleanRequiresEditPermission(string $entity): void {
+    $ponyoID = $this->ids['contact']['Ponyo'] = Contact::create(FALSE)->setValues(['contact_type' => 'Individual', 'first_name' => 'Ponyo'])->execute()->first()['id'];
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'view all contacts'];
+    $this->expectException(UnauthorizedException::class);
+    $this->getCleanAction($entity)->setContactIDs([$ponyoID])->execute();
+  }
+
+  /**
+   * Test that a user who can edit the contacts can clean them.
+   *
+   * @dataProvider getLocationEntities
+   *
+   * @param string $entity
+   */
+  public function testCleanWithEditPermission(string $entity): void {
+    $ponyoID = $this->ids['contact']['Ponyo'] = Contact::create(FALSE)->setValues(['contact_type' => 'Individual', 'first_name' => 'Ponyo'])->execute()->first()['id'];
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'edit all contacts'];
+    $this->getCleanAction($entity)->setContactIDs([$ponyoID])->execute();
+  }
+
+  /**
+   * @return array
+   */
+  public static function getLocationEntities(): array {
+    return ['Email' => ['Email'], 'Phone' => ['Phone'], 'Address' => ['Address']];
+  }
+
+  /**
+   * @param string $entity
+   *
+   * @return \Civi\Api4\CleanBase
+   */
+  protected function getCleanAction(string $entity): CleanBase {
+    return match ($entity) {
+      'Email' => Email::clean(),
+      'Phone' => Phone::clean(),
+      'Address' => Address::clean(),
+    };
   }
 
   /**
