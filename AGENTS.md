@@ -43,6 +43,15 @@ When `info.xml` `<compatibility>` changes, update Requirements in `docs/index.md
   types, financial types, countries); use names, e.g. `'location_type_id:name'`.
   Keep `CiviTestListener` in `phpunit.xml.dist`.
 
+## Repositories
+
+Open pull requests and issues on GitHub:
+https://github.com/eileenmcnaughton/deduper. Don't open merge requests on the
+GitLab copy, https://lab.civicrm.org/extensions/deduper.
+
+The maintainer pushes `master` and tags to both. docs.civicrm.org builds the
+docs from GitLab, so doc changes are only published once GitLab is updated.
+
 ## Releases
 
 Bump `<version>` and `<releaseDate>` in `info.xml` in a separate "Increment version
