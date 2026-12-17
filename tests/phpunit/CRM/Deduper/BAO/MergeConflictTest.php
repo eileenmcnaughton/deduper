@@ -926,7 +926,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
       'location_type_id:name' => 'Home',
       'city' => '意外だね',
       'postal_code' => 310027,
-      'country_id:name' => 'China',
+      'country_id:name' => 'CN',
       'state_province_id:name' => 'Beijing',
     ], 'contact_1_main');
 
@@ -938,7 +938,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
       'city' => 'Mega-ville',
       'state_province_id:name' => 'California',
       'postal_code' => 90201,
-      'country_id:name' => 'United States',
+      'country_id:name' => 'US',
     ], 'contact_2_other');
     // Mess up the location type ID.
     // See https://lab.civicrm.org/dev/core/-/issues/5240.
@@ -952,7 +952,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
       'location_type_id:name' => 'Home',
       'city' => 'Mega-ville',
       'postal_code' => 90001,
-      'country_id:name' => 'United States',
+      'country_id:name' => 'US',
     ], 'contact_2_main');
     $contact = $this->doMerge($isReverse);
 
