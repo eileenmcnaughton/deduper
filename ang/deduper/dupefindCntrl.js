@@ -279,6 +279,13 @@
       $scope.currentPage = currentPage;
       merge(mainID, otherID, 'aggressive');
     };
+    // Passed to the conflict-basic afform, which has no controller of its own.
+    $scope.saveNamePair = (namePair, conflict) => crmStatus(
+      {start: ts('Saving...'), success: ts('Name pair saved')},
+      crmApi4('ContactNamePair', 'create', {values: namePair})
+    ).then(() => {
+      conflict.isNamePairSaved = true;
+    });
     $scope.retryMerge = function retryMerge(mainID, otherID, pair, currentPage) {
       $scope.currentPage = currentPage;
       merge(mainID, otherID, 'safe', pair);

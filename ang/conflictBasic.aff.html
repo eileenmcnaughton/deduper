@@ -49,9 +49,7 @@
             </label><br/>
           </div>
           <div ng-show="namePair">
-            <button class="btn btn-secondary btn-block" ng-click="crmApi4('ContactNamePair','create', {
-              values : namePair
-            }).then(conflict['isNamePairSaved'] = true)">{{ts('Save Name Pair')}}</button>
+            <button class="btn btn-secondary btn-block" ng-click="options.saveNamePair(namePair, conflict)">{{ts('Save Name Pair')}}</button>
           </div>
         </div>
       </details>
