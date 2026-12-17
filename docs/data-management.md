@@ -3,19 +3,64 @@
 Deduper provides some apis to help you keep your data in
 a dedupable state.
 
-- Address cleaning apis
-- Name.parse v4 api
-- Japanese family names table and api.
+- Email, phone and address cleaning apis
+- Name parsing (the Name.parse api and a `full_name` field for contacts)
+- Japanese family names table, search and a task to flip first and last names
 
-## Address cleaning apis
-- apis email.clean, phone.clean, address.clean
-- these run before deduping ensuring that
-  each contact has exactly one primary of each of the above and only one of each location type.
-  This latter could be argued as the UI permits multiple home emails but the dedupe (and I believe
-  export) is unreliable in that scenario. The UI enforces a single address per location. For
-  phones it is unique as a location-type combo.
+## Email, phone and address cleaning apis
 
-### Japanese family names
+The api v4 actions `Email.clean`, `Phone.clean` and `Address.clean` take a list of
+contact IDs and make sure each contact has exactly one primary email, phone and
+address, and only one of each per location type (for phones, per location type and
+phone type).
+
+Duplicates at the same location are merged into one. Where a contact has two different
+values for the same location type, the extra one is moved to another location type.
+The *Email / Phone / Address location types to keep when cleaning* settings list
+location types whose non-primary values should be left alone even if they duplicate
+another value.
+
+```php
+\Civi\Api4\Email::clean()
+  ->setContactIDs([123, 456])
+  ->execute();
+```
+
+The user needs permission to edit all of the contacts passed in.
+
+These run automatically on both contacts before each merge done in batch, through the
+merge api or with the deduper screen's Safe Merge, as duplicate locations make merges
+unreliable. The UI permits multiple home emails, for example,
+but dedupe (and probably export) don't handle that reliably.
+
+## Name parsing
+
+The api v4 `Name.parse` action splits names into their parts (prefix, first, middle and
+last name, nick name, suffix and partner). It handles mostly anglicised names, and pairs
+like 'Bob and Sally Smith'. It requires the 'access CiviCRM' permission.
+
+```php
+$parts = \Civi\Api4\Name::parse()
+  ->setNames(['Mr. Bob M. Smith'])
+  ->execute()->first();
+```
+
+Text in brackets, e.g. 'Bob (Pete) Smith', is treated as a nick name. Text in curly
+braces is removed, as names are copied into the addressee, which CiviCRM renders as
+a Smarty template.
+
+The extension also adds a `full_name` field to contacts. You can use it in api v4
+Contact create, update and save calls and when importing contacts and contributions.
+The name is parsed into its parts, and the full name as given is used as the custom
+addressee:
+
+```php
+\Civi\Api4\Contact::create()
+  ->setValues(['contact_type' => 'Individual', 'full_name' => 'Bob M. Smith'])
+  ->execute();
+```
+
+## Japanese family names
 
 Japanese names have the family name first and the individual name second.
 Although CiviCRM calls the names 'first_name' and 'last_name' it is likely
@@ -28,24 +73,23 @@ common family names and their anglicised equivalent.
 
 You can access this table using a v4 api e.g
 
-```
-$contactNamePairs = \Civi\Api4\ContactNamePair::get()
+```php
+$familyNames = \Civi\Api4\ContactNamePairFamily::get()
   ->execute();
 ```
 
-From CiviCRM version 5.39 onwards it is possible to
-find contacts in search kit where the first_name is actually a
-common Japanese family name (in kanji).
+In SearchKit you can find contacts whose first_name is actually a common Japanese
+family name (in kanji).
 
 ![Find reversed names](images/findReversedNames.png)
 
-From CiviCRM version 5.39 onwards there is also an action to flip the
-first and last names
+There is also a search task to flip the first and last names.
 
 ![Flip names](images/searchTaskFlip.png)
 
-If you wish to cleanup these names in bulk you can do it from the
+If you wish to clean up these names in bulk you can do it from the
 command line with a command like this
 
-echo '{"join":[["ContactNamePairFamily AS contact_name_pair_family","INNER",null,["first_name","=","contact_name_pair_family.name_b"]]],"limit":25,"chain":{"flip":["Contact","update",{"where":[["id","=","$id"]],"values":{"first_name":"$last_name","last_name":"$first_name"}}]}, "checkPermissions":false, "version":4, "limit":1000}' | drush cvapi  Contact.get --in=json
-
+```bash
+echo '{"join":[["ContactNamePairFamily AS contact_name_pair_family","INNER",null,["first_name","=","contact_name_pair_family.name_b"]]],"limit":1000,"chain":{"flip":["Contact","update",{"where":[["id","=","$id"]],"values":{"first_name":"$last_name","last_name":"$first_name"}}]},"checkPermissions":false}' | cv api4 Contact.get --in=json
+```

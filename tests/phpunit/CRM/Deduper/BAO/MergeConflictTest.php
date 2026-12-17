@@ -215,6 +215,23 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
   }
 
   /**
+   * Test an empty abort string (e.g. a trailing comma) does not block subset resolution.
+   *
+   * @param bool $isReverse
+   *   Should we reverse which contact we merge into?
+   *
+   * @dataProvider booleanDataProvider
+   */
+  public function testSubsetNameResolutionWithTrailingCommaInAbortStrings(bool $isReverse): void {
+    $this->setSetting('deduper_resolver_preferred_contact_resolution', ['most_recently_created_contact']);
+    $this->setSetting('deduper_subset_name_handling', ['first_name']);
+    $this->setSetting('deduper_subset_name_handling_abort_strings', 'jr, sr,');
+    $this->createDuplicateIndividuals([['first_name' => 'Bob M'], ['first_name' => 'Bob Matthew']]);
+    $mergedContact = $this->doMerge($isReverse);
+    $this->assertEquals('Bob Matthew', $mergedContact['first_name']);
+  }
+
+  /**
    * Test first name subset resolution does not resolve Jr.
    *
    * @param bool $isReverse
@@ -1281,6 +1298,19 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     $mergedContact = $this->doBatchMerge($this->ids['Contact'][0], ['skipped' => 0, 'merged' => 3]);
     $this->assertEquals('Donald', $mergedContact['first_name']);
     $this->assertEquals('Duck', $mergedContact['last_name']);
+  }
+
+  /**
+   * Test that casing conflicts are handled for non-ASCII letters.
+   */
+  public function testCasingConflictsNonAscii(): void {
+    $this->createDuplicateIndividuals([
+      ['first_name' => 'émile'],
+      ['first_name' => 'Émile'],
+      ['first_name' => 'ÉMILE'],
+    ]);
+    $mergedContact = $this->doBatchMerge($this->ids['Contact'][0], ['skipped' => 0, 'merged' => 2]);
+    $this->assertEquals('Émile', $mergedContact['first_name']);
   }
 
   /**

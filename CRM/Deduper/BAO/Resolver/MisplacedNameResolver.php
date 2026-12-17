@@ -50,8 +50,8 @@ class CRM_Deduper_BAO_Resolver_MisplacedNameResolver extends CRM_Deduper_BAO_Res
           // will wind up resolved. Otherwise, maybe a later resolver will get there.
           // This feels 'safe' given the need for the first_name + a space to be the first
           // part of the last name.
-          $length = strlen($contact1['first_name'] . ' ');
-          $this->setContactValue('last_name', substr($contact1['last_name'], $length), $isContactToKeep);
+          $length = mb_strlen($contact1['first_name'] . ' ');
+          $this->setContactValue('last_name', mb_substr($contact1['last_name'], $length), $isContactToKeep);
         }
       }
       if ($this->isFieldInConflict('first_name')) {

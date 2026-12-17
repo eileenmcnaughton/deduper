@@ -13,7 +13,7 @@ Provides tools for deduping
 
 ### Deduper interface
 
-- Deduper screen - this is thescreen that allows you to search for duplicates using nuanced criteria. You can dedupe from this screen.
+- Deduper screen - this is the screen that allows you to search for duplicates using nuanced criteria. You can dedupe from this screen.
   This can be found under the contacts menu.
   ![Deduper Screen](images/Deduper.png?raw=true "Deduper screen")
 - Hitting the 'safe merge' button will merge if all conflicts are resolved or show you the conflicts, giving you the option to edit or merge.
@@ -50,29 +50,26 @@ Japanese names where the family name is in the first name.
 
 More information about data management is in [data-management](data-management.md)
 
+## Other tools
+
+- **Find duplicates for a contact** - the contact summary's actions menu has a 'Find
+  matches using Rule : ...' item for each dedupe rule for that contact type. This is
+  a good place for a wide 'fishing net' rule using fields like state and city, which
+  are too slow to use when deduping a whole group but fine for one contact. For example,
+  you might compare a John Smith with every contact with the same first and last name
+  and at least one address field in common.
+- **Find duplicates for these contacts** - a search task that opens the dedupe screen for
+  the selected contacts (up to the first 100), using the default unsupervised rule for
+  their contact type.
+- **Non-duplicate relationship** - if *Relationship type for non-duplicates* is set, the
+  deduper screen offers to create that relationship when you mark a pair as not
+  duplicates.
+- **Merge.redo api** (api v3) - undeletes a contact that was deleted by a merge and merges
+  it again. This is useful if contributions or other records were added to the deleted
+  contact after the merge.
+- **Merge conflict analysis** - the MergeConflict api (v3) and the MergeConflict report
+  analyse the conflicts that are currently stopping merges, to look for patterns.
+
 ## Requirements
 
-* CiviCRM 5.28+ but later CiviCRM releases work with later
-versions of deduper, which have more fixes / features.
-
-## Known Issues
-
-
-
-## Future plans
-Integrate these feature notes into the docs
-
-- api Merge.redo - undeletes a contact deleted by merge & re-merges - useful if contributions etc got added to the deleted contact.
-
-- search tasks - adds a task to search to find duplicates for selected contacts
-
-- contact task - adds an action to contact summary to find duplicates for the shown contact. We have
-  a rule we use with this called 'fishing net' which uses fields like 'state' & 'city' to cast a wider net.
-  These fields can't be used on large databases for a group dedupe for performance reasons but on a search
-  for individual matches it works - e.g we probably have hundreds if not thousands of 'John Smith's in our database so if deduping
-  a John Smith we want to compare him with contacts with the same first & last name and at least one
-  address field in common.
-
-- merge conflicts api - does analysis on current conflicted merges to look for patterns.
-
-
+* CiviCRM 6.10 or later. Older releases of deduper support older CiviCRM versions.

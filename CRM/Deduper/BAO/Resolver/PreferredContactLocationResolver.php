@@ -1,7 +1,7 @@
 <?php
 
 /**
- * CRM_Deduper_BAO_Resolver_PreferredContactEmailResolver
+ * Resolve email, phone and address conflicts using the preferred contact.
  */
 class CRM_Deduper_BAO_Resolver_PreferredContactLocationResolver extends CRM_Deduper_BAO_Resolver {
 

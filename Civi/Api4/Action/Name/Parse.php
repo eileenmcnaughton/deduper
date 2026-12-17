@@ -76,7 +76,7 @@ class Parse extends AbstractAction {
       'prefix_id:label' => $nameParser->getSalutations()[0] ?? '',
       'first_name' => $nameParser->getFirstname(),
       'last_name' => $nameParser->getLastname(),
-      'middle_name' => strlen($nameParser->getMiddlename()) ? $nameParser->getMiddlename() : $nameParser->getInitials(),
+      'middle_name' => mb_strlen($nameParser->getMiddlename()) ? $nameParser->getMiddlename() : $nameParser->getInitials(),
       'nick_name' => $nameParser->getNickName(),
       'suffix_id:label' => $nameParser->getSuffix(),
     ];

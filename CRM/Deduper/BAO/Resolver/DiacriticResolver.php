@@ -30,7 +30,7 @@ class CRM_Deduper_BAO_Resolver_DiacriticResolver extends CRM_Deduper_BAO_Resolve
     foreach ($contact1 as $fieldName => $contact1Value) {
       if ($this->isFieldInConflict($fieldName)) {
         $contact2Value = $contact2[$fieldName];
-        if (strtoupper($this->normalizeUtf8String($contact1Value)) === strtoupper($this->normalizeUtf8String($contact2Value))) {
+        if (mb_strtoupper($this->normalizeUtf8String($contact1Value)) === mb_strtoupper($this->normalizeUtf8String($contact2Value))) {
           $valueToUse = $this->isUtfNormalised($contact1Value) ? $contact2Value : $contact1Value;
           $this->setResolvedValue($fieldName, $valueToUse);
         }
