@@ -45,7 +45,8 @@ class CRM_Deduper_BAO_Resolver_CasingResolver extends CRM_Deduper_BAO_Resolver {
           }
           foreach ($wordsInContact2 as $wordIndexContact2 => $wordInContact2) {
             // If the other contact has the same word with different capitalisation pick one (see function comments).
-            if (mb_strtoupper($wordInContact1) === mb_strtoupper($wordInContact2)) {
+            // Compare lower case: mb_strtoupper() maps ß to SS, which would make Boß a casing variant of Boss.
+            if (mb_strtolower($wordInContact1) === mb_strtolower($wordInContact2)) {
               if ($this->isBetterCapitalization($wordInContact1, $wordInContact2)) {
                 $wordsInContact1[$wordIndexContact1] = $wordInContact2;
                 $this->setContactValue($fieldName, implode(' ', $wordsInContact1), TRUE);
