@@ -50,7 +50,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
           ->setValues(['extends' => 'Email', 'name' => 'test_email', 'title' => 'Email test data'])
           ->execute();
         \Civi\Api4\CustomField::create(FALSE)
-          ->setValues(['custom_group_id:name' => 'test_email', 'name' => 'date', 'label' => 'test email field', 'html_type' => 'Date'])
+          ->setValues(['custom_group_id:name' => 'test_email', 'name' => 'date', 'label' => 'test email field', 'html_type' => 'Select Date', 'data_type' => 'Date'])
           ->execute();
       }, 'deduperEmailCustomGroup')
       ->apply();
