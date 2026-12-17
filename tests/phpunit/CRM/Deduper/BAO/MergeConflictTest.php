@@ -1228,6 +1228,8 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
   public function testBatchMergeResolvableConflictCountryVsFullAddress(bool $isReverse): void {
     $this->setSetting('deduper_resolver_address', 'preferred_contact');
     $this->createDuplicateDonors();
+    // Delete the generic addresses & create the ones for this test.
+    Address::delete(FALSE)->addWhere('contact_id', 'IN', $this->ids['Contact'])->execute();
     $contactIDWithCountryOnlyAddress = ($isReverse ? $this->ids['Contact'][1] : $this->ids['Contact'][0]);
     $contactIDWithFullAddress = ($isReverse ? $this->ids['Contact'][0] : $this->ids['Contact'][1]);
     $this->createTestEntity('Address', [
