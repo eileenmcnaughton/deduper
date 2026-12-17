@@ -33,7 +33,6 @@ class CRM_Deduper_Merge_RedoTest extends DedupeBaseTestClass {
    *  - call redo merge
    *  - check the contribution has been transferred
    *  - check the deleted contact is still deleted.
-   * (note getsingle is an implict 'assert').
    */
   public function testRedoMerge() {
     $contactParams = [
@@ -49,8 +48,8 @@ class CRM_Deduper_Merge_RedoTest extends DedupeBaseTestClass {
 
     // Merge.redo is an api v3 action provided by this extension.
     civicrm_api3('Merge', 'redo', ['contact_id' => $contactToBeMergedID]);
-    Contribution::get(FALSE)->addWhere('contact_id', '=', $contactToKeepID)->execute()->single();
-    Contact::get(FALSE)->addWhere('id', '=', $contactToBeMergedID)->addWhere('is_deleted', '=', TRUE)->execute()->single();
+    $this->assertCount(1, Contribution::get(FALSE)->addWhere('contact_id', '=', $contactToKeepID)->execute());
+    $this->assertCount(1, Contact::get(FALSE)->addWhere('id', '=', $contactToBeMergedID)->addWhere('is_deleted', '=', TRUE)->execute());
   }
 
 }

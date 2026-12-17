@@ -77,14 +77,20 @@ class CleanTest extends DedupeBaseTestClass {
   /**
    * Test that a user who can edit the contacts can clean them.
    *
-   * @dataProvider getLocationEntities
+   * @dataProvider getLocationEntityData
    *
    * @param string $entity
+   * @param array $values
    */
-  public function testCleanWithEditPermission(string $entity): void {
+  public function testCleanWithEditPermission(string $entity, array $values): void {
+    $this->entity = $entity;
     $ponyoID = $this->createTestEntity('Contact', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'], 'Ponyo')['id'];
+    $values = array_merge(['location_type_id' => $this->locationTypes['Home'], 'contact_id' => $ponyoID], $values);
+    $this->createEntity($values);
+    $this->createEntity($values);
     CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'edit all contacts'];
     $this->getCleanAction($entity)->setContactIDs([$ponyoID])->execute();
+    $this->checkEntities($ponyoID, [$values]);
   }
 
   /**

@@ -1144,7 +1144,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     $this->createTestEntity('Address', [
       'country_id:name' => 'MX',
       'contact_id' => $contactIDWithPostalSuffix,
-      'location_type_id' => 1,
+      'location_type_id:name' => 'Home',
       'street_address' => 'First on the left after you cross the border',
       'postal_code' => 90210,
       'postal_code_suffix' => 6666,
@@ -1154,7 +1154,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
       'contact_id' => $contactIDWithOutPostalSuffix,
       'street_address' => 'First on the left after you cross the border',
       'postal_code' => 90210,
-      'location_type_id' => 1,
+      'location_type_id:name' => 'Home',
     ]);
 
     $contact = $this->doMerge($isReverse);
@@ -1233,21 +1233,21 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     $this->createTestEntity('Address', [
       'country_id:name' => 'MX',
       'contact_id' => $contactIDWithCountryOnlyAddress,
-      'location_type_id' => 1,
+      'location_type_id:name' => 'Home',
       'is_primary' => 1,
     ]);
     $this->createTestEntity('Address', [
       'country_id:name' => 'MX',
       'contact_id' => $contactIDWithFullAddress,
       'street_address' => 'First on the left after you cross the border',
-      'location_type_id' => 1,
+      'location_type_id:name' => 'Home',
       'is_primary' => 1,
     ]);
     $this->createTestEntity('Address', [
       'country_id:name' => 'MX',
       'contact_id' => $contactIDWithFullAddress,
       'street_address' => 'A different address',
-      'location_type_id' => 2,
+      'location_type_id:name' => 'Work',
     ]);
 
     $contact = $this->doMerge($isReverse);
