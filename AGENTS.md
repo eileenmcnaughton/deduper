@@ -1,7 +1,12 @@
 # Deduper — AI contributor notes
 
-CiviCRM extension. Follows CiviCRM core conventions (Drupal coding standard; see
-core's AGENTS.md); the ones that matter most here are below.
+CiviCRM extension. Follows CiviCRM core conventions (Drupal coding standard).
+
+**Before changing any code, read core's AGENTS.md in full** — in a site checkout
+it is in the civicrm-core root (e.g. `vendor/civicrm/civicrm-core/AGENTS.md`),
+otherwise https://github.com/civicrm/civicrm-core/blob/master/AGENTS.md. Its rules
+apply here unless this file says otherwise; the ones that matter most here are
+below.
 
 ## Docs
 
