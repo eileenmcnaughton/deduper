@@ -399,7 +399,6 @@ function deduper_civicrm_entityTypes(&$entityTypes) {
   $entityTypes['CRM_Deduper_DAO_ContactNamePairFamily']['links_callback'][] = ['CRM_Deduper_BAO_ContactNamePairFamily', 'alterLinks'];
 }
 
-
 /**
  * @param $formName
  * @param $fields
