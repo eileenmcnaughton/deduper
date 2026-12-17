@@ -55,7 +55,11 @@ Resolves some cases where two addresses are the same but one has more detail:
 
 - one address is just a country and the other is a full address in that country;
 - the postal codes match but only one has a postal code suffix (including a suffix
-  written into the postal code as `90210-1234`).
+  written into the postal code as `90210-1234`);
+- one address is missing some details, such as the street address, and every detail
+  it does have matches the other (ignoring case and extra spaces). The fuller
+  address is kept. Addresses that differ on any detail, such as the city, are left
+  in conflict.
 
 ### Uninformative characters
 
