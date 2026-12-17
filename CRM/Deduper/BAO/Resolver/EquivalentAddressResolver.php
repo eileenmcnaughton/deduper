@@ -43,7 +43,9 @@ class CRM_Deduper_BAO_Resolver_EquivalentAddressResolver extends CRM_Deduper_BAO
   /**
    * Is the display field just the country?
    *
-   * If display is 'Mexico\n' and the country id matches Mexico this will return true.
+   * If display is 'Mexico' (with or without trailing whitespace) and the country id
+   * matches Mexico this will return true. Core's display used to end in a newline
+   * but newer versions trim it.
    *
    * @param int $countryID
    * @param string $display
@@ -57,7 +59,7 @@ class CRM_Deduper_BAO_Resolver_EquivalentAddressResolver extends CRM_Deduper_BAO
       $countries = civicrm_api3('Address', 'getoptions', ['field' => 'country_id'])['values'];
     }
     $country = $countries[$countryID] ?? NULL;
-    return $country . "\n" === $display;
+    return $country !== NULL && mb_trim((string) $display) === $country;
   }
 
   /**

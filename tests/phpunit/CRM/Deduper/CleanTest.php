@@ -4,7 +4,8 @@ use CRM_Deduper_ExtensionUtil as E;
 use Civi\Test\HeadlessInterface;
 use Civi\Test\HookInterface;
 use Civi\Test\TransactionalInterface;
-use Civi\Test\Api3TestTrait;
+use Civi\API\Exception\UnauthorizedException;
+use Civi\Api4\CleanBase;
 use Civi\Api4\Contact;
 use Civi\Api4\Email;
 use Civi\Api4\LocationType;
@@ -51,6 +52,65 @@ class CleanTest extends DedupeBaseTestClass {
   public function setUp(): void {
     parent::setUp();
     $this->locationTypes = array_flip(CRM_Deduper_BAO_MergeConflict::getLocationTypes());
+    CRM_Core_Config::singleton()->userPermissionClass = new CRM_Core_Permission_UnitTests();
+  }
+
+  public function tearDown(): void {
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = NULL;
+    parent::tearDown();
+  }
+
+  /**
+   * Test that cleaning requires edit access to the contacts.
+   *
+   * @dataProvider getLocationEntities
+   *
+   * @param string $entity
+   */
+  public function testCleanRequiresEditPermission(string $entity): void {
+    $ponyoID = $this->createTestEntity('Contact', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'], 'Ponyo')['id'];
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'view all contacts'];
+    $this->expectException(UnauthorizedException::class);
+    $this->getCleanAction($entity)->setContactIDs([$ponyoID])->execute();
+  }
+
+  /**
+   * Test that a user who can edit the contacts can clean them.
+   *
+   * @dataProvider getLocationEntityData
+   *
+   * @param string $entity
+   * @param array $values
+   */
+  public function testCleanWithEditPermission(string $entity, array $values): void {
+    $this->entity = $entity;
+    $ponyoID = $this->createTestEntity('Contact', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'], 'Ponyo')['id'];
+    $values = array_merge(['location_type_id' => $this->locationTypes['Home'], 'contact_id' => $ponyoID], $values);
+    $this->createEntity($values);
+    $this->createEntity($values);
+    CRM_Core_Config::singleton()->userPermissionClass->permissions = ['access CiviCRM', 'edit all contacts'];
+    $this->getCleanAction($entity)->setContactIDs([$ponyoID])->execute();
+    $this->checkEntities($ponyoID, [$values]);
+  }
+
+  /**
+   * @return array
+   */
+  public static function getLocationEntities(): array {
+    return ['Email' => ['Email'], 'Phone' => ['Phone'], 'Address' => ['Address']];
+  }
+
+  /**
+   * @param string $entity
+   *
+   * @return \Civi\Api4\CleanBase
+   */
+  protected function getCleanAction(string $entity): CleanBase {
+    return match ($entity) {
+      'Email' => Email::clean(),
+      'Phone' => Phone::clean(),
+      'Address' => Address::clean(),
+    };
   }
 
   /**
@@ -66,19 +126,19 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanMissingPrimary($entity, $values, $secondaryValues) {
     $this->entity = $entity;
-    $this->ids['contact']['Ponyo'] = (int) $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'])['id'];
+    $this->createTestEntity('Contact', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'], 'Ponyo');
     $values = array_merge([
       'email' => 'ponyo@example.com',
       'location_type_id' => $this->locationTypes['Home'],
-      'contact_id' => $this->ids['contact']['Ponyo'],
+      'contact_id' => $this->ids['Contact']['Ponyo'],
     ], $values);
 
     $this->createEntity($values);
     $this->createEntity(array_merge($values, $secondaryValues));
-    $this->updateIsPrimaryForContact($this->ids['contact']['Ponyo'] , 0);
+    $this->updateIsPrimaryForContact($this->ids['Contact']['Ponyo'] , 0);
 
-    $this->doClean($this->ids['contact']['Ponyo']);
-    $this->checkExactlyOnePrimary($this->ids['contact']['Ponyo'], 2);
+    $this->doClean($this->ids['Contact']['Ponyo']);
+    $this->checkExactlyOnePrimary($this->ids['Contact']['Ponyo'], 2);
   }
 
   /**
@@ -94,19 +154,19 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanExtraPrimary($entity, $values, $secondaryValues) {
     $this->entity = $entity;
-    $this->ids['contact']['Ponyo'] = (int) $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'])['id'];
+    $this->createTestEntity('Contact', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'], 'Ponyo');
     $values = array_merge([
       'email' => 'ponyo@example.com',
       'location_type_id' => $this->locationTypes['Home'],
-      'contact_id' => $this->ids['contact']['Ponyo'],
+      'contact_id' => $this->ids['Contact']['Ponyo'],
     ], $values);
 
     $this->createEntity($values);
     $this->createEntity(array_merge($values, $secondaryValues));
-    $this->updateIsPrimaryForContact($this->ids['contact']['Ponyo'], 1);
+    $this->updateIsPrimaryForContact($this->ids['Contact']['Ponyo'], 1);
 
-    $this->doClean($this->ids['contact']['Ponyo']);
-    $this->checkExactlyOnePrimary($this->ids['contact']['Ponyo'], 2);
+    $this->doClean($this->ids['Contact']['Ponyo']);
+    $this->checkExactlyOnePrimary($this->ids['Contact']['Ponyo'], 2);
   }
 
   /**
@@ -124,19 +184,19 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanDuplicateLocationSameValues($entity, $values) {
     $this->entity = $entity;
-    $this->ids['contact']['Ponyo'] = (int) $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'])['id'];
+    $this->createTestEntity('Contact', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'], 'Ponyo');
     $values = array_merge([
       'location_type_id' => $this->locationTypes['Home'],
-      'contact_id' => $this->ids['contact']['Ponyo'],
+      'contact_id' => $this->ids['Contact']['Ponyo'],
     ], $values);
     $this->createEntity($values);
     $this->createEntity($values);
     $this->createEntity($values);
     // It's possible a core fix could prevent the 'bad data' we are trying to set up so validate that
     // our set up data is as bad as we hoped.
-    $this->checkEntities($this->ids['contact']['Ponyo'], [$values, $values, $values]);
-    $this->doClean($this->ids['contact']['Ponyo']);
-    $this->checkEntities($this->ids['contact']['Ponyo'], [$values]);
+    $this->checkEntities($this->ids['Contact']['Ponyo'], [$values, $values, $values]);
+    $this->doClean($this->ids['Contact']['Ponyo']);
+    $this->checkEntities($this->ids['Contact']['Ponyo'], [$values]);
   }
 
   /**
@@ -155,12 +215,12 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanDuplicateLocationDifferentValues($entity, $values, $secondaryValues) {
     $this->entity = $entity;
-    $this->ids['contact']['Ponyo'] = $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'])['id'];
+    $this->createTestEntity('Contact', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'], 'Ponyo');
     Civi::settings()->set('deduper_location_priority_order', [$this->locationTypes['Work'], $this->locationTypes['Other'], $this->locationTypes['Home']]);
 
     $values = array_merge([
       'location_type_id' => $this->locationTypes['Home'],
-      'contact_id' => $this->ids['contact']['Ponyo'],
+      'contact_id' => $this->ids['Contact']['Ponyo'],
     ], $values);
 
     $this->createEntity($values);
@@ -168,13 +228,13 @@ class CleanTest extends DedupeBaseTestClass {
     $this->createEntity($values);
     $this->createEntity(array_merge($values, $secondaryValues));
 
-    $this->doClean($this->ids['contact']['Ponyo']);
+    $this->doClean($this->ids['Contact']['Ponyo']);
 
-    $this->checkEntities($this->ids['contact']['Ponyo'], [
+    $this->checkEntities($this->ids['Contact']['Ponyo'], [
       array_merge($values, ['is_primary' => TRUE], $secondaryValues),
       array_merge($values, ['location_type_id' => $this->locationTypes['Work']])
     ]);
-    $this->checkExactlyOnePrimary($this->ids['contact']['Ponyo'], 2);
+    $this->checkExactlyOnePrimary($this->ids['Contact']['Ponyo'], 2);
   }
 
   /**
@@ -186,7 +246,7 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanDuplicateWithKeptLocationTypes(string $entity, array $values): void {
     $excludeTypeID = $this->setUpWithKeptLocationType($entity);
-    $contactID = $this->ids['contact']['Ponyo'];
+    $contactID = $this->ids['Contact']['Ponyo'];
 
     $this->createEntity(array_merge($values, ['location_type_id' => $this->locationTypes['Home'], 'contact_id' => $contactID, 'is_primary' => TRUE]));
     // Exclude type duplicate — should be kept.
@@ -211,7 +271,7 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanDuplicateSameValueSameKeptLocationType(string $entity, array $values): void {
     $excludeTypeID = $this->setUpWithKeptLocationType($entity);
-    $contactID = $this->ids['contact']['Ponyo'];
+    $contactID = $this->ids['Contact']['Ponyo'];
 
     $this->createEntity(array_merge($values, ['location_type_id' => $excludeTypeID, 'contact_id' => $contactID, 'is_primary' => TRUE]));
     $this->createEntity(array_merge($values, ['location_type_id' => $excludeTypeID, 'contact_id' => $contactID]));
@@ -231,7 +291,7 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanDuplicateDifferentValueSameKeptLocationType(string $entity, array $values, array $secondaryValues): void {
     $excludeTypeID = $this->setUpWithKeptLocationType($entity);
-    $contactID = $this->ids['contact']['Ponyo'];
+    $contactID = $this->ids['Contact']['Ponyo'];
 
     $this->createEntity(array_merge($values, ['location_type_id' => $excludeTypeID, 'contact_id' => $contactID, 'is_primary' => TRUE]));
     $this->createEntity(array_merge($secondaryValues, ['location_type_id' => $excludeTypeID, 'contact_id' => $contactID]));
@@ -252,7 +312,7 @@ class CleanTest extends DedupeBaseTestClass {
    */
   public function testCleanKeptLocationTypeNotDeletedWhenMatchesPrimary(string $entity, array $values): void {
     $excludeTypeID = $this->setUpWithKeptLocationType($entity);
-    $contactID = $this->ids['contact']['Ponyo'];
+    $contactID = $this->ids['Contact']['Ponyo'];
 
     $this->createEntity(array_merge($values, ['location_type_id' => $this->locationTypes['Home'], 'contact_id' => $contactID, 'is_primary' => TRUE]));
     $this->createEntity(array_merge($values, ['location_type_id' => $excludeTypeID, 'contact_id' => $contactID]));
@@ -293,11 +353,8 @@ class CleanTest extends DedupeBaseTestClass {
       'Address' => \Civi\Api4\Action\Address\Clean::class,
     ];
     unset(Civi::$statics[$cleanClasses[$entity]]);
-    $excludeTypeID = LocationType::save(FALSE)
-      ->setRecords([['name' => 'exclude', 'display_name' => 'Exclude', 'is_active' => TRUE]])
-      ->setMatch(['name'])
-      ->execute()->first()['id'];
-    $this->ids['contact']['Ponyo'] = $this->callAPISuccess('Contact', 'create', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'])['id'];
+    $excludeTypeID = $this->createTestEntity('LocationType', ['name' => 'exclude', 'display_name' => 'Exclude', 'is_active' => TRUE], 'exclude')['id'];
+    $this->createTestEntity('Contact', ['contact_type' => 'Individual', 'first_name' => 'Ponyo'], 'Ponyo');
     return $excludeTypeID;
   }
 
@@ -310,21 +367,7 @@ class CleanTest extends DedupeBaseTestClass {
    * @throws \Civi\API\Exception\UnauthorizedException
    */
   protected function createEntity($values) {
-    switch ($this->entity) {
-      case 'Email' :
-        Email::create()->setCheckPermissions(FALSE)->setValues($values)->execute();
-        return;
-
-      case 'Phone' :
-        Phone::create()->setCheckPermissions(FALSE)->setValues($values)->execute();
-        return;
-
-      case 'Address' :
-        Address::create()->setCheckPermissions(FALSE)->setValues($values)->execute();
-        return;
-
-    }
-
+    $this->createTestEntity($this->entity, $values, (string) count($this->ids[$this->entity] ?? []));
   }
 
   /**

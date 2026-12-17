@@ -1,10 +1,11 @@
 <?php
 
 use CRM_Deduper_ExtensionUtil as E;
+use Civi\Api4\Contact;
+use Civi\Api4\Contribution;
 use Civi\Test\HeadlessInterface;
 use Civi\Test\HookInterface;
 use Civi\Test\TransactionalInterface;
-use Civi\Test\Api3TestTrait;
 
 require_once __DIR__ . '/../DedupeBaseTestClass.php';
 /**
@@ -32,23 +33,23 @@ class CRM_Deduper_Merge_RedoTest extends DedupeBaseTestClass {
    *  - call redo merge
    *  - check the contribution has been transferred
    *  - check the deleted contact is still deleted.
-   * (note getsingle is an implict 'assert').
    */
   public function testRedoMerge() {
     $contactParams = [
       'contact_type' => 'Individual',
       'first_name' => 'Wonder',
       'last_name' => 'Woman',
-      'email' => 'wonderwoman@example.org',
+      'email_primary.email' => 'wonderwoman@example.org',
     ];
-    $contactToBeMergedID = $this->ids['contact'][] = $this->callAPISuccess('Contact', 'create', $contactParams)['id'];
-    $contactToKeepID = $this->ids['contact'][] = $this->callAPISuccess('Contact', 'create', $contactParams)['id'];
-    $this->callAPISuccess('Contact', 'merge', ['to_keep_id' => $contactToKeepID, 'to_remove_id' => $contactToBeMergedID]);
-    $this->callAPISuccess('Contribution', 'create', ['contact_id' => $contactToBeMergedID, 'total_amount' => 10, 'financial_type_id' => 'Donation']);
+    $contactToBeMergedID = $this->createTestEntity('Contact', $contactParams, 'to_be_merged')['id'];
+    $contactToKeepID = $this->createTestEntity('Contact', $contactParams, 'to_keep')['id'];
+    Contact::mergeDuplicates(FALSE)->setContactId($contactToKeepID)->setDuplicateId($contactToBeMergedID)->execute();
+    $this->createTestEntity('Contribution', ['contact_id' => $contactToBeMergedID, 'total_amount' => 10, 'financial_type_id:name' => 'Donation']);
 
-    $this->callAPISuccess('Merge', 'redo', ['contact_id' => $contactToBeMergedID]);
-    $this->callAPISuccessGetSingle('Contribution', ['contact_id' => $contactToKeepID]);
-    $this->callAPISuccessGetSingle('Contact', ['is_deleted' => 1, 'id' => $contactToBeMergedID]);
+    // Merge.redo is an api v3 action provided by this extension.
+    civicrm_api3('Merge', 'redo', ['contact_id' => $contactToBeMergedID]);
+    $this->assertCount(1, Contribution::get(FALSE)->addWhere('contact_id', '=', $contactToKeepID)->execute());
+    $this->assertCount(1, Contact::get(FALSE)->addWhere('id', '=', $contactToBeMergedID)->addWhere('is_deleted', '=', TRUE)->execute());
   }
 
 }
