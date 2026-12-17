@@ -7,7 +7,6 @@ use Civi\Api4\CustomGroup;
 use Civi\Api4\OptionValue;
 use Civi\Api4\Phone;
 use Civi\Api4\Email;
-use Civi\Test\EntityTrait;
 
 require_once __DIR__ . '/../DedupeBaseTestClass.php';
 
@@ -26,8 +25,6 @@ require_once __DIR__ . '/../DedupeBaseTestClass.php';
  * @group headless
  */
 class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
-
-  use EntityTrait;
 
   /**
    * Set up the headless environment, including a custom group on Email.

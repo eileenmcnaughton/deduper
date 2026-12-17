@@ -42,10 +42,10 @@ class CRM_Deduper_Merge_RedoTest extends DedupeBaseTestClass {
       'last_name' => 'Woman',
       'email_primary.email' => 'wonderwoman@example.org',
     ];
-    $contactToBeMergedID = $this->ids['contact'][] = Contact::create(FALSE)->setValues($contactParams)->execute()->first()['id'];
-    $contactToKeepID = $this->ids['contact'][] = Contact::create(FALSE)->setValues($contactParams)->execute()->first()['id'];
+    $contactToBeMergedID = $this->createTestEntity('Contact', $contactParams, 'to_be_merged')['id'];
+    $contactToKeepID = $this->createTestEntity('Contact', $contactParams, 'to_keep')['id'];
     Contact::mergeDuplicates(FALSE)->setContactId($contactToKeepID)->setDuplicateId($contactToBeMergedID)->execute();
-    Contribution::create(FALSE)->setValues(['contact_id' => $contactToBeMergedID, 'total_amount' => 10, 'financial_type_id:name' => 'Donation'])->execute();
+    $this->createTestEntity('Contribution', ['contact_id' => $contactToBeMergedID, 'total_amount' => 10, 'financial_type_id:name' => 'Donation']);
 
     // Merge.redo is an api v3 action provided by this extension.
     civicrm_api3('Merge', 'redo', ['contact_id' => $contactToBeMergedID]);
