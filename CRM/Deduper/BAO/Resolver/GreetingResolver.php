@@ -4,7 +4,7 @@ use Civi\Api4\Generic\Result;
 use Civi\Api4\OptionValue;
 
 /**
- * Class CRM_Deduper_BAO_Resolver_InitialResolver
+ * Resolve greeting conflicts by keeping a customised greeting over the default.
  */
 class CRM_Deduper_BAO_Resolver_GreetingResolver extends CRM_Deduper_BAO_Resolver {
 

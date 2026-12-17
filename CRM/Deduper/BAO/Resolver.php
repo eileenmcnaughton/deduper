@@ -343,7 +343,7 @@ abstract class CRM_Deduper_BAO_Resolver {
    * @return int
    */
   protected function countCapitalLetters($string): int {
-    return strlen(preg_replace('/[^A-Z]+/', '', $string));
+    return mb_strlen(preg_replace('/[^\p{Lu}]+/u', '', $string));
   }
 
   /**

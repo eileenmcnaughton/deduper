@@ -5,7 +5,7 @@ use Civi\Api4\Generic\Result;
 
 
 /**
- * Class CRM_Deduper_BAO_Resolver_BooleanYesResolver
+ * Skip custom groups configured to be ignored when merging.
  */
 class CRM_Deduper_BAO_Resolver_SkippedFieldsResolver extends CRM_Deduper_BAO_Resolver {
 

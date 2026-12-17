@@ -3,7 +3,7 @@
 use CRM_Deduper_ExtensionUtil as E;
 
 /**
- * Class CRM_Deduper_BAO_Resolver_BooleanYesResolver
+ * Resolve name conflicts that only differ in capitalisation, keeping the better capitalised word.
  */
 class CRM_Deduper_BAO_Resolver_CasingResolver extends CRM_Deduper_BAO_Resolver {
 
@@ -45,7 +45,7 @@ class CRM_Deduper_BAO_Resolver_CasingResolver extends CRM_Deduper_BAO_Resolver {
           }
           foreach ($wordsInContact2 as $wordIndexContact2 => $wordInContact2) {
             // If the other contact has the same word with different capitalisation pick one (see function comments).
-            if (strtoupper($wordInContact1) === strtoupper($wordInContact2)) {
+            if (mb_strtoupper($wordInContact1) === mb_strtoupper($wordInContact2)) {
               if ($this->isBetterCapitalization($wordInContact1, $wordInContact2)) {
                 $wordsInContact1[$wordIndexContact1] = $wordInContact2;
                 $this->setContactValue($fieldName, implode(' ', $wordsInContact1), TRUE);

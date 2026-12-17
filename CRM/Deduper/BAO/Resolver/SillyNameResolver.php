@@ -38,7 +38,7 @@ class CRM_Deduper_BAO_Resolver_SillyNameResolver extends CRM_Deduper_BAO_Resolve
       return TRUE;
     }
     $knownSillyNames = ['first', 'last', 'blah', 'none'];
-    if (in_array(strtolower(trim($value)), $knownSillyNames, TRUE)) {
+    if (in_array(mb_strtolower(trim($value)), $knownSillyNames, TRUE)) {
       return TRUE;
     }
   }
