@@ -19,6 +19,8 @@ class CRM_Deduper_Upgrader extends CRM_Extension_Upgrader_Base {
    * @throws \League\Csv\Exception
    */
   public function install() {
+    $this->ensureUtf8mb4('civicrm_contact_name_pair_family');
+    $this->ensureUtf8mb4('civicrm_contact_name_pair');
     $this->executeSqlFile('sql/family_names.sql');
     $this->prePopulateNameMatchTable();
   }
@@ -111,6 +113,7 @@ CREATE TABLE IF NOT EXISTS `civicrm_contact_name_pair_family` (
 
 ");
 
+    $this->ensureUtf8mb4('civicrm_contact_name_pair_family');
     $this->prePopulateFamilyNameMatchTable();
     return TRUE;
   }
@@ -180,6 +183,49 @@ CREATE TABLE IF NOT EXISTS `civicrm_contact_name_pair_family` (
 
   ");
    return TRUE;
+  }
+
+  /**
+   * Repair installs that failed loading names into a utf8 (3-byte) table.
+   *
+   * On 1.12 install aborted at the first 4-byte family name, leaving the
+   * family name table part-filled and the name pair table empty. Convert
+   * both tables, then (only if the install never finished) load the rest.
+   *
+   * @return TRUE on success
+   * @throws \League\Csv\Exception
+   */
+  public function upgrade_4400(): bool {
+    $this->ctx->log->info('Applying update 4400');
+    $this->ensureUtf8mb4('civicrm_contact_name_pair_family');
+    $this->ensureUtf8mb4('civicrm_contact_name_pair');
+    if (!CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_contact_name_pair')) {
+      // The family names file sets ids, so skip the rows loaded before the failure.
+      $sql = file_get_contents(E::path('sql/family_names.sql'));
+      CRM_Utils_File::runSqlQuery(CIVICRM_DSN, str_replace('INSERT INTO', 'INSERT IGNORE INTO', $sql));
+      $this->prePopulateNameMatchTable();
+    }
+    return TRUE;
+  }
+
+  /**
+   * Convert a table to utf8mb4 if it is not already.
+   *
+   * The schema mixin creates tables with the collation core's tables use,
+   * which is utf8 (3-byte) on sites installed before CiviCRM 5.33 that have
+   * not been converted. Some of the Japanese family names are 4-byte
+   * characters (e.g. 𠮷田) which utf8 cannot store, so the inserts fail.
+   *
+   * @param string $table
+   */
+  public function ensureUtf8mb4(string $table): void {
+    $collation = CRM_Core_DAO::singleValueQuery('
+      SELECT TABLE_COLLATION FROM information_schema.TABLES
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %1
+    ', [1 => [$table, 'String']]);
+    if ($collation && stripos($collation, 'utf8mb4') !== 0) {
+      CRM_Core_DAO::executeQuery("ALTER TABLE `$table` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    }
   }
 
   /**
