@@ -6,7 +6,6 @@ use Civi\Api4\Contribution;
 use Civi\Test\HeadlessInterface;
 use Civi\Test\HookInterface;
 use Civi\Test\TransactionalInterface;
-use Civi\Test\Api3TestTrait;
 
 require_once __DIR__ . '/../DedupeBaseTestClass.php';
 /**
@@ -49,7 +48,7 @@ class CRM_Deduper_Merge_RedoTest extends DedupeBaseTestClass {
     Contribution::create(FALSE)->setValues(['contact_id' => $contactToBeMergedID, 'total_amount' => 10, 'financial_type_id:name' => 'Donation'])->execute();
 
     // Merge.redo is an api v3 action provided by this extension.
-    $this->callAPISuccess('Merge', 'redo', ['contact_id' => $contactToBeMergedID]);
+    civicrm_api3('Merge', 'redo', ['contact_id' => $contactToBeMergedID]);
     Contribution::get(FALSE)->addWhere('contact_id', '=', $contactToKeepID)->execute()->single();
     Contact::get(FALSE)->addWhere('id', '=', $contactToBeMergedID)->addWhere('is_deleted', '=', TRUE)->execute()->single();
   }

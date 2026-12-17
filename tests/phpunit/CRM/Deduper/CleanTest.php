@@ -4,7 +4,6 @@ use CRM_Deduper_ExtensionUtil as E;
 use Civi\Test\HeadlessInterface;
 use Civi\Test\HookInterface;
 use Civi\Test\TransactionalInterface;
-use Civi\Test\Api3TestTrait;
 use Civi\API\Exception\UnauthorizedException;
 use Civi\Api4\CleanBase;
 use Civi\Api4\Contact;

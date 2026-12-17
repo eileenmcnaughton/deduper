@@ -6,7 +6,6 @@ use Civi\Api4\ContactNamePair;
 use Civi\Api4\CustomGroup;
 use Civi\Api4\OptionValue;
 use Civi\Api4\Phone;
-use Civi\Test\Api3TestTrait;
 use Civi\Api4\Email;
 use Civi\Test\EntityTrait;
 
@@ -28,7 +27,6 @@ require_once __DIR__ . '/../DedupeBaseTestClass.php';
  */
 class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
 
-  use Api3TestTrait;
   use EntityTrait;
 
   /**
@@ -64,7 +62,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
     $this->setSetting('deduper_resolver_field_prefer_preferred_contact', ['source']);
     $this->setSetting('deduper_resolver_preferred_contact_resolution', ['most_recent_contributor']);
     // Make sure we don't have any lingering batch-merge-able contacts in the db.
-    $this->callAPISuccess('Job', 'process_batch_merge', ['mode' => 'safe']);
+    civicrm_api3('Job', 'process_batch_merge', ['mode' => 'safe']);
   }
 
   /**
@@ -1495,7 +1493,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
    */
   protected function doBatchMerge(int $toKeepContactID, array $expected = [], bool $isAggressiveMode = FALSE) {
     // Job.process_batch_merge has no api v4 equivalent.
-    $mergeResult = $this->callAPISuccess('Job', 'process_batch_merge', ['mode' => ($isAggressiveMode ? 'aggressive' : 'safe')])['values'];
+    $mergeResult = civicrm_api3('Job', 'process_batch_merge', ['mode' => ($isAggressiveMode ? 'aggressive' : 'safe')])['values'];
     $mergedContact = $this->getContact($toKeepContactID);
     foreach ($expected as $key => $value) {
       $this->assertCount($value, $mergeResult[$key], $key . print_r($mergeResult, TRUE));
