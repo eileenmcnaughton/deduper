@@ -19,57 +19,42 @@
       </div>
       <div><strong>{{conflict['display'][options.other_id]}}</strong></div>
 
-      <details ng-if="(key === 'first_name')" class="crm-accordion-light"
-           id="outer-accordion-{{options.other_id}}-{{options.main_id}}" open>
-          <summary id="display-{{options.other_id}}-{{options.main_id}}">
-            <span class="mb-0">
-              <button class="btn btn-link btn-lg collapsed" type="button" data-toggle="collapse"
-                      data-target="#collapseOuter-{{options.other_id}}-{{options.main_id}}"
-                      aria-expanded="false"
-                      aria-controls="collapseOuter-{{options.other_id}}-{{options.main_id}}">
-                Save equivalent name pair `{{conflict[options.other_id]}}` and `{{conflict[options.main_id]}}`
-              </button>
-            </span>
-          </summary>
-          <div class="crm-accordion-body">
-            <div id="collapseOuter-{{options.other_id}}-{{options.main_id}}"
-                 aria-labelledby="display-{{conflict[options.other_id]}}-{{conflict[options.main_id]}}"
-                 data-parent="#outer-accordion-{{options.other_id}}-{{options.main_id}}">
-
-              <div>
-                <div>Saved name pairs can be saved and automatically resolved during safe merges based on your site setting:
-                  <em><span ng-show="!options.equivalentNameSetting">{{ts('Only resolve inferior names - e.g misspellings')}}</span>{{options.equivalentNameSetting}}</em>
-                </div>
-
-                <label ng-show="options.equivalentNameSetting">
-                  <input type="radio"  ng-model="namePair" ng-value="{name_a: conflict[options.main_id], name_b: conflict[options.other_id], is_name_b_nickname: 1}">
-                  `{{conflict[options.other_id]}}` is a nickname of `{{conflict[options.main_id]}}`
-                </label><br/>
-                <label ng-show="options.equivalentNameSetting">
-                  <input type="radio" ng-model="namePair" ng-value="{name_a: conflict[options.other_id], name_b: conflict[options.main_id], is_name_b_nickname: 1}">
-                  `{{conflict[options.main_id]}}` is a nickname of `{{conflict[options.other_id]}}`
-                </label><br/>
-                <label>
-                  <input type="radio" ng-model="namePair" ng-value="{name_a: conflict[options.main_id], name_b: conflict[options.other_id], is_name_b_inferior: 1}">
-                  `{{conflict[options.other_id]}}` is a misspelling or less correct version of `{{conflict[options.main_id]}}`
-                </label><br/>
-                <label>
-                  <input type="radio" ng-model="namePair" ng-value="{name_a: conflict[options.other_id], name_b: conflict[options.main_id], is_name_b_inferior: 1}">
-                  `{{conflict[options.main_id]}}` is a misspelling or less correct version of `{{conflict[options.other_id]}}`
-                </label><br/>
-                <label ng-show="options.equivalentNameSetting">
-                  <input type="radio"  ng-model="namePair" ng-value="{name_a: conflict[options.main_id], name_b: conflict[options.other_id]}">
-                  `{{conflict[options.main_id]}}` is interchangeable with `{{conflict[options.other_id]}}`
-                </label><br/>
-              </div>
-              <div ng-show="namePair">
-                <button class="btn btn-secondary btn-block" ng-click="crmApi4('ContactNamePair','create', {
-                  values : namePair
-                }).then(conflict['isNamePairSaved'] = true)">{{ts('Save Name Pair')}}</button>
-              </div>
+      <details ng-if="(key === 'first_name')" class="crm-accordion-light">
+        <summary>{{ ts('Save equivalent name pair `%1` and `%2`', {1: conflict[options.other_id], 2: conflict[options.main_id]}) }}</summary>
+        <div class="crm-accordion-body">
+          <div>
+            <div>Saved name pairs can be saved and automatically resolved during safe merges based on your site setting:
+              <em><span ng-show="!options.equivalentNameSetting">{{ts('Only resolve inferior names - e.g misspellings')}}</span>{{options.equivalentNameSetting}}</em>
             </div>
+
+            <label ng-show="options.equivalentNameSetting">
+              <input type="radio"  ng-model="namePair" ng-value="{name_a: conflict[options.main_id], name_b: conflict[options.other_id], is_name_b_nickname: 1}">
+              `{{conflict[options.other_id]}}` is a nickname of `{{conflict[options.main_id]}}`
+            </label><br/>
+            <label ng-show="options.equivalentNameSetting">
+              <input type="radio" ng-model="namePair" ng-value="{name_a: conflict[options.other_id], name_b: conflict[options.main_id], is_name_b_nickname: 1}">
+              `{{conflict[options.main_id]}}` is a nickname of `{{conflict[options.other_id]}}`
+            </label><br/>
+            <label>
+              <input type="radio" ng-model="namePair" ng-value="{name_a: conflict[options.main_id], name_b: conflict[options.other_id], is_name_b_inferior: 1}">
+              `{{conflict[options.other_id]}}` is a misspelling or less correct version of `{{conflict[options.main_id]}}`
+            </label><br/>
+            <label>
+              <input type="radio" ng-model="namePair" ng-value="{name_a: conflict[options.other_id], name_b: conflict[options.main_id], is_name_b_inferior: 1}">
+              `{{conflict[options.main_id]}}` is a misspelling or less correct version of `{{conflict[options.other_id]}}`
+            </label><br/>
+            <label ng-show="options.equivalentNameSetting">
+              <input type="radio"  ng-model="namePair" ng-value="{name_a: conflict[options.main_id], name_b: conflict[options.other_id]}">
+              `{{conflict[options.main_id]}}` is interchangeable with `{{conflict[options.other_id]}}`
+            </label><br/>
           </div>
-        </details>
+          <div ng-show="namePair">
+            <button class="btn btn-secondary btn-block" ng-click="crmApi4('ContactNamePair','create', {
+              values : namePair
+            }).then(conflict['isNamePairSaved'] = true)">{{ts('Save Name Pair')}}</button>
+          </div>
+        </div>
+      </details>
       </div>
     </div>
   </div>
