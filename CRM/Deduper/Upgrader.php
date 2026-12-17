@@ -186,6 +186,29 @@ CREATE TABLE IF NOT EXISTS `civicrm_contact_name_pair_family` (
   }
 
   /**
+   * Repair installs that failed loading names into a utf8 (3-byte) table.
+   *
+   * On 1.12 install aborted at the first 4-byte family name, leaving the
+   * family name table part-filled and the name pair table empty. Convert
+   * both tables, then (only if the install never finished) load the rest.
+   *
+   * @return TRUE on success
+   * @throws \League\Csv\Exception
+   */
+  public function upgrade_4400(): bool {
+    $this->ctx->log->info('Applying update 4400');
+    $this->ensureUtf8mb4('civicrm_contact_name_pair_family');
+    $this->ensureUtf8mb4('civicrm_contact_name_pair');
+    if (!CRM_Core_DAO::singleValueQuery('SELECT COUNT(*) FROM civicrm_contact_name_pair')) {
+      // The family names file sets ids, so skip the rows loaded before the failure.
+      $sql = file_get_contents(E::path('sql/family_names.sql'));
+      CRM_Utils_File::runSqlQuery(CIVICRM_DSN, str_replace('INSERT INTO', 'INSERT IGNORE INTO', $sql));
+      $this->prePopulateNameMatchTable();
+    }
+    return TRUE;
+  }
+
+  /**
    * Convert a table to utf8mb4 if it is not already.
    *
    * The schema mixin creates tables with the collation core's tables use,
