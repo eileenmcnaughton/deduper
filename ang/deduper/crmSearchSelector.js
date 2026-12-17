@@ -116,7 +116,8 @@
         scope.$watchCollection('data', function(data) {
           destroyWidget();
           if (!schema.length) {
-            schema = data.field_spec;
+            // field_spec is APIv3 getfields values, keyed by field name.
+            schema = Object.values(data.field_spec);
           }
           var field = getField(data.field);
           if (field) {
