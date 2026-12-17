@@ -1119,8 +1119,7 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
   public function testAddressMergeWithLocationWranglingSameHomePrimary(bool $isReverse): void {
     $this->setSetting('deduper_resolver_address', 'preferred_contact');
     $this->createDuplicateIndividuals([['address_primary.postal_code' => '90210', 'address_primary.postal_code_suffix' => '911'], ['address_primary.postal_code' => '90210-911']]);
-    $this->doBatchMerge($this->ids['Contact'][(int) $isReverse]);
-
+    $this->doBatchMerge($this->ids['Contact'][(int) $isReverse], ['merged' => 1, 'skipped' => 0]);
   }
 
   /**
