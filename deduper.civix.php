@@ -89,7 +89,6 @@ class CRM_Deduper_ExtensionUtil {
 
 use CRM_Deduper_ExtensionUtil as E;
 
-pathload()->addSearchDir(__DIR__ . '/mixin/lib');
 spl_autoload_register('_deduper_civix_class_loader', TRUE, TRUE);
 
 function _deduper_civix_class_loader($class) {

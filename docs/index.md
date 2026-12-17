@@ -72,4 +72,4 @@ More information about data management is in [data-management](data-management.m
 
 ## Requirements
 
-* CiviCRM 6.10 or later. Older releases of deduper support older CiviCRM versions.
+* CiviCRM 6.16 or later and PHP 8.2 or later. Older releases of deduper support older CiviCRM versions.
