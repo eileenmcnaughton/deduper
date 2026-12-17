@@ -95,7 +95,7 @@ class ImportFullNameTest extends TestCase implements HeadlessInterface, HookInte
       ],
       [
         'name' => 'Contribution.financial_type_id',
-        'default_value' => 1,
+        'default_value' => 'Donation',
         'column_number' => 2,
         'entity_data' => [],
       ],
