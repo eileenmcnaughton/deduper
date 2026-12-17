@@ -18,8 +18,18 @@
   <version>1.12</version>
   <develStage>stable</develStage>
   <compatibility>
-    <ver>6.10</ver>
+    <ver>6.16</ver>
   </compatibility>
+  <php_compatibility>
+    <ver>8.2</ver>
+    <ver>8.3</ver>
+    <ver>8.4</ver>
+    <ver>8.5</ver>
+    <ver>8.6</ver>
+  </php_compatibility>
+  <smarty_compatibility>
+    <ver>5</ver>
+  </smarty_compatibility>
   <comments>Tools to help with deduping</comments>
   <civix>
     <namespace>CRM/Deduper</namespace>
