@@ -389,17 +389,6 @@ function deduper_civicrm_container($container) {
 }
 
 /**
- * Implements hook_civicrm_entityTypes().
- *
- * Declare entity types provided by this module.
- *
- * @link https://docs.civicrm.org/dev/en/latest/hooks/hook_civicrm_entityTypes
- */
-function deduper_civicrm_entityTypes(&$entityTypes) {
-  $entityTypes['CRM_Deduper_DAO_ContactNamePairFamily']['links_callback'][] = ['CRM_Deduper_BAO_ContactNamePairFamily', 'alterLinks'];
-}
-
-/**
  * @param $formName
  * @param $fields
  * @param $files
