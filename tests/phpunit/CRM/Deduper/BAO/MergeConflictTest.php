@@ -1277,6 +1277,95 @@ class CRM_Deduper_BAO_MergeConflictTest extends DedupeBaseTestClass {
   }
 
   /**
+   * Test that an address lacking only the street address is resolved to the full address.
+   *
+   * https://github.com/eileenmcnaughton/deduper/issues/25
+   *
+   * @param bool $isReverse
+   *   Should we reverse which contact we merge into?
+   *
+   * @dataProvider booleanDataProvider
+   */
+  public function testResolveAddressWithoutStreetAddress(bool $isReverse): void {
+    $this->createContactsWithPartialAndFullAddress($isReverse, ['city' => 'Springfield']);
+    $contact = $this->doMerge($isReverse);
+    $address = $this->getPrimaryAddress($contact['id']);
+    $this->assertSame('1 Evergreen Terrace', $address['street_address']);
+    $this->assertSame('Springfield', $address['city']);
+    $this->assertCount(1, Address::get(FALSE)->addWhere('contact_id', '=', $contact['id'])->execute());
+  }
+
+  /**
+   * Test that a partial address differing only in case and spacing is resolved to the full address.
+   *
+   * @param bool $isReverse
+   *   Should we reverse which contact we merge into?
+   *
+   * @dataProvider booleanDataProvider
+   */
+  public function testResolveAddressSubsetIgnoresCaseAndWhitespace(bool $isReverse): void {
+    $this->createContactsWithPartialAndFullAddress($isReverse, ['city' => ' springfield ']);
+    $contact = $this->doMerge($isReverse);
+    $address = $this->getPrimaryAddress($contact['id']);
+    $this->assertSame('1 Evergreen Terrace', $address['street_address']);
+    $this->assertSame('Springfield', $address['city']);
+  }
+
+  /**
+   * Test that a partial address is left in conflict if any field disagrees with the full address.
+   *
+   * @param bool $isReverse
+   *   Should we reverse which contact we merge into?
+   *
+   * @dataProvider booleanDataProvider
+   */
+  public function testAddressNotResolvedWhenCityDiffers(bool $isReverse): void {
+    $this->createContactsWithPartialAndFullAddress($isReverse, ['city' => 'Shelbyville']);
+    $this->doNotDoMerge($isReverse);
+  }
+
+  /**
+   * Create 2 duplicate contacts, one with a full address and one without a street address.
+   *
+   * @param bool $isReverse
+   *   Should the contact with the partial address be the second contact rather than the first?
+   * @param array $partialAddress
+   *   Values for the partial address, which otherwise matches the full address.
+   */
+  protected function createContactsWithPartialAndFullAddress(bool $isReverse, array $partialAddress): void {
+    $this->createDuplicateIndividuals();
+    Address::delete(FALSE)->addWhere('contact_id', 'IN', $this->ids['Contact'])->execute();
+    $fullAddress = [
+      'city' => 'Springfield',
+      'postal_code' => '97475',
+      'country_id:name' => 'US',
+      'location_type_id:name' => 'Home',
+      'is_primary' => TRUE,
+    ];
+    $this->createTestEntity('Address', array_merge($fullAddress, $partialAddress, [
+      'contact_id' => $isReverse ? $this->ids['Contact'][1] : $this->ids['Contact'][0],
+    ]), 'partial');
+    $this->createTestEntity('Address', array_merge($fullAddress, [
+      'street_address' => '1 Evergreen Terrace',
+      'contact_id' => $isReverse ? $this->ids['Contact'][0] : $this->ids['Contact'][1],
+    ]), 'full');
+  }
+
+  /**
+   * Get the primary address for a contact.
+   *
+   * @param int $contactID
+   *
+   * @return array
+   */
+  protected function getPrimaryAddress(int $contactID): array {
+    return Address::get(FALSE)
+      ->addWhere('contact_id', '=', $contactID)
+      ->addWhere('is_primary', '=', TRUE)
+      ->execute()->single();
+  }
+
+  /**
    * Test that a conflict on casing in first names is handled.
    *
    * We do a best-effort on this to get the more correct on assuming that 1 capital letter in a

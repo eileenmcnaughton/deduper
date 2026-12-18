@@ -10,6 +10,35 @@ use CRM_Deduper_ExtensionUtil as E;
 class CRM_Deduper_BAO_Resolver_EquivalentAddressResolver extends CRM_Deduper_BAO_Resolver {
 
   /**
+   * Fields that make up the address itself.
+   */
+  private const ADDRESS_FIELDS = [
+    'street_address',
+    'supplemental_address_1',
+    'supplemental_address_2',
+    'supplemental_address_3',
+    'city',
+    'county_id',
+    'state_province_id',
+    'postal_code',
+    'postal_code_suffix',
+    'country_id',
+  ];
+
+  /**
+   * Fields derived from, or describing, the address.
+   *
+   * When one address is a subset of the other these follow the fuller address.
+   */
+  private const DERIVED_FIELDS = [
+    'display',
+    'geo_code_1',
+    'geo_code_2',
+    'name',
+    'timezone',
+  ];
+
+  /**
    * Resolve conflicts if possible.
    *
    * @throws \CRM_Core_Exception
@@ -37,7 +66,73 @@ class CRM_Deduper_BAO_Resolver_EquivalentAddressResolver extends CRM_Deduper_BAO
           $this->setResolvedAddressValue('display', 'address', $blockNumber, $mainBlock['display']);
         }
       }
+      $this->resolveIfOneAddressIsSubsetOfOther($blockNumber, $mainBlock, $otherBlock);
     }
+  }
+
+  /**
+   * Keep the fuller address where the other only lacks some of its details.
+   *
+   * For example an address with no street address, but the same city, postal
+   * code and country as the other. Any field filled in on both must match
+   * (ignoring case and surrounding whitespace), so addresses that disagree
+   * on anything are left in conflict.
+   *
+   * @param int $blockNumber
+   * @param array $mainBlock
+   * @param array $otherBlock
+   */
+  protected function resolveIfOneAddressIsSubsetOfOther(int $blockNumber, array $mainBlock, array $otherBlock): void {
+    // Re-read, as the checks above may have resolved some or all of the conflicts.
+    $conflicts = $this->getAllAddressConflicts()[$blockNumber] ?? [];
+    if (!$conflicts || array_diff(array_keys($conflicts), self::ADDRESS_FIELDS, self::DERIVED_FIELDS)) {
+      return;
+    }
+    if ($this->isAddressSubsetOf($otherBlock, $mainBlock)) {
+      $fullerBlock = $mainBlock;
+    }
+    elseif ($this->isAddressSubsetOf($mainBlock, $otherBlock)) {
+      $fullerBlock = $otherBlock;
+    }
+    else {
+      return;
+    }
+    foreach (array_keys($conflicts) as $fieldName) {
+      $this->setResolvedAddressValue($fieldName, 'address', $blockNumber, (string) ($fullerBlock[$fieldName] ?? ''));
+    }
+  }
+
+  /**
+   * Is every filled-in address field in the first block the same in the second, which has more?
+   *
+   * @param array $block
+   * @param array $fullerBlock
+   *
+   * @return bool
+   */
+  protected function isAddressSubsetOf(array $block, array $fullerBlock): bool {
+    $filledFieldCount = $fullerFilledFieldCount = 0;
+    foreach (self::ADDRESS_FIELDS as $fieldName) {
+      $value = $this->normaliseAddressValue($block[$fieldName] ?? NULL);
+      $fullerValue = $this->normaliseAddressValue($fullerBlock[$fieldName] ?? NULL);
+      if ($value !== '' && $value !== $fullerValue) {
+        return FALSE;
+      }
+      $filledFieldCount += (int) ($value !== '');
+      $fullerFilledFieldCount += (int) ($fullerValue !== '');
+    }
+    return $fullerFilledFieldCount > $filledFieldCount;
+  }
+
+  /**
+   * Get an address value in a form that can be compared.
+   *
+   * @param mixed $value
+   *
+   * @return string
+   */
+  private function normaliseAddressValue($value): string {
+    return mb_strtolower(mb_trim((string) $value));
   }
 
   /**
