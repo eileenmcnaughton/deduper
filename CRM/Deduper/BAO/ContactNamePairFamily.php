@@ -22,7 +22,7 @@ class CRM_Deduper_BAO_ContactNamePairFamily extends CRM_Deduper_DAO_ContactNameP
    * should be no error if you do the contact.getrefs api call on a contact with
    * a NULL first name.
    *
-   * @see deduper_civicrm_entityTypes
+   * Registered as links_callback in schema/ContactNamePairFamily.entityType.php.
    *
    * @param string $className
    * @param array $links

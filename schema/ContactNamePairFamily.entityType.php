@@ -11,6 +11,10 @@ return [
     'description' => E::ts('Pairs of family names which are equivalent'),
     'log' => TRUE,
   ],
+  // Adds a SearchKit join from Contact.first_name to name_b.
+  'links_callback' => [
+    ['CRM_Deduper_BAO_ContactNamePairFamily', 'alterLinks'],
+  ],
   'getIndices' => fn() => [
     'name_a' => [
       'fields' => [
